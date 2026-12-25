@@ -1,0 +1,38 @@
+name: Telugu Horror Bot (Hourly Cloud Run)
+
+on:
+  schedule:
+    - cron: '0 * * * *'   # Runs every hour at :00 UTC
+  workflow_dispatch:      # Lets you run a test manually anytime
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install FFmpeg & dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+
+      - name: Restore YouTube credentials from Secrets
+        env:
+          CLIENT_SECRETS: ${{ secrets.YOUTUBE_CLIENT_SECRETS }}
+          TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN }}
+        run: |
+          printf '%s' "$CLIENT_SECRETS" > client_secrets.json
+          printf '%s' "$TOKEN_JSON" > token.json
+
+      - name: Run auto_story_bot.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python auto_story_bot.py
